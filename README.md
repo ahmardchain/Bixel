@@ -96,3 +96,7 @@ deploy/            template bootstrap, run wrapper, family.py (fork per child, a
 ## License
 
 MIT, see LICENSE.
+
+## Credits
+
+Buttons and impact effects are [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) by Justin Finkelman (MIT, kept in `bixel/static/sakuga`). Fonts are Andika and Bricolage Grotesque (SIL Open Font License).

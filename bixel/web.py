@@ -7,6 +7,7 @@ import logging
 from datetime import date
 from pathlib import Path
 
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -17,6 +18,7 @@ from . import boxsync, config, gateway, memory, pictures, store, tutor
 log = logging.getLogger("bixel.web")
 HERE = Path(__file__).parent
 app = FastAPI(title="Bixel")
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 store.init()

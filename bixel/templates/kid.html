@@ -24,7 +24,7 @@
   {% if lesson.body.example %}<p class="read-me example">{{ lesson.body.example }}</p>{% endif %}
   {% if lesson.body.fun_fact %}<p class="fact"><b>Did you know?</b> {{ lesson.body.fun_fact }}</p>{% endif %}
   <div class="actions">
-    <button class="main" id="start">Start colouring {{ ui.icon('next') }}</button>
+    <sakuga-button variant="secondary" id="start">Start colouring {{ ui.icon('next') }}</sakuga-button>
     <button class="quiet" data-say="{{ lesson.title }}. {{ lesson.body.explain }} {{ lesson.body.example }}">{{ ui.icon('listen') }} Read it to me</button>
   </div>
 </section>
@@ -36,13 +36,13 @@
   {% if q.choices %}
     <div class="choices">{% for c in q.choices %}<button class="choice" data-val="{{ c }}">{{ c }}</button>{% endfor %}</div>
   {% else %}
-    <form class="answer"><input name="a" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="Your answer" {% if q.answer.isdigit() %}inputmode="numeric" maxlength="8" class="short"{% endif %}>{% if q.answer.isdigit() %}<button type="button" class="round rub" aria-label="Rub out the last number">{{ ui.icon('rub') }}</button>{% endif %}<button class="main">Check</button></form>
+    <form class="answer"><input name="a" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="Your answer" {% if q.answer.isdigit() %}inputmode="numeric" maxlength="8" class="short"{% endif %}>{% if q.answer.isdigit() %}<button type="button" class="round rub" aria-label="Rub out the last number">{{ ui.icon('rub') }}</button>{% endif %}<sakuga-button variant="secondary" type="submit">Check</sakuga-button></form>
     {% if q.answer.isdigit() %}<div class="pad">{% for n in '1234567890' %}<button type="button" data-key="{{ n }}">{{ n }}</button>{% endfor %}</div>{% endif %}
   {% endif %}
     <button class="quiet mic">{{ ui.icon('mic') }} <span>Say it</span><span class="level" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
   </div>
   <p class="result" role="status"></p>
-  <button class="main next" hidden>Next {{ ui.icon('next') }}</button>
+  <sakuga-button variant="secondary" class="next" hidden>Next {{ ui.icon('next') }}</sakuga-button>
   <button class="link back">{{ ui.icon('back') }} Look at the lesson again</button>
 </section>
 {% endfor %}
@@ -56,4 +56,4 @@
 </div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/kid.js?v={{ assets }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/sakuga/button.js?v={{ assets }}"></script><script src="/static/effects.js?v={{ assets }}"></script><script src="/static/kid.js?v={{ assets }}"></script>{% endblock %}
