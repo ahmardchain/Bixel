@@ -1,62 +1,137 @@
-// Child's page: answer by typing, tapping or speaking; hear anything read aloud.
+// One step at a time: read the lesson, then each answer colours in part of the picture.
 let player = null;
 async function say(text) {
+  if (player) player.pause();
   try {
     const r = await fetch('/api/tts?text=' + encodeURIComponent(text.slice(0, 1800)));
     if (r.status === 200) {
-      const url = URL.createObjectURL(await r.blob());
-      if (player) player.pause();
-      player = new Audio(url); player.play(); return;
+      player = new Audio(URL.createObjectURL(await r.blob()));
+      await player.play();
+      return;
     }
-  } catch (e) {}
-  if ('speechSynthesis' in window) {  // fallback: the browser's own voice
+  } catch (e) { return; }
+  if ('speechSynthesis' in window) {  // no Deepgram: the browser's own voice
     speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   }
 }
-document.querySelectorAll('.read').forEach(b => b.onclick = () => say(b.dataset.say));
+document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => say(b.dataset.say));
+
+const learn = document.getElementById('learn');
+const done = document.getElementById('done');
+const cards = [...document.querySelectorAll('.q')];
+const firstOpen = () => cards.find(c => !c.dataset.state);
+
+function go(step) {
+  document.querySelectorAll('.step').forEach(s => s.hidden = s !== step);
+  const part = step.dataset.part;
+  document.querySelectorAll('.sheet .px').forEach(p => p.classList.toggle('now', p.dataset.part === part));
+  if (step !== learn) step.querySelector('h1, h2').focus({preventScroll: true});
+  document.body.classList.toggle('asking', step.matches('.q'));
+  const top = document.querySelector('.work').getBoundingClientRect().top;
+  if (top < 0) scrollTo({top: 0});
+}
+
+function colour(part, correct) {
+  document.querySelectorAll(`.sheet .px[data-part="${part}"]`).forEach((p, i) => {
+    setTimeout(() => p.classList.add('on', ...(correct ? [] : ['again'])), i * 22);
+  });
+}
+
+function finish() {
+  const right = cards.filter(c => c.dataset.state === 'right').length;
+  document.getElementById('tally').textContent = right === cards.length
+    ? `All ${right} answers were right, so every square is full colour.`
+    : `${right} of ${cards.length} right. The pencil-shaded part will come back for another go.`;
+  const list = done.querySelector('.recap');
+  list.replaceChildren(...cards.map(c => {
+    const li = document.createElement('li'), q = document.createElement('span'), a = document.createElement('b');
+    q.textContent = c.querySelector('h2').textContent; a.textContent = c.dataset.answer;
+    li.className = c.dataset.state; li.append(q, a); return li;
+  }));
+  go(done);
+}
 
 function show(card, res) {
-  card.classList.remove('right', 'wrong');
-  card.classList.add(res.correct ? 'right' : 'wrong');
+  const out = card.querySelector('.result');
   const heard = res.transcript ? `I heard "${res.transcript}". ` : '';
-  card.querySelector('.result').textContent = heard + res.feedback;
-  if (!res.retry) card.querySelectorAll('form, .choices, .mic').forEach(x => x.remove());
+  if (res.retry) { out.textContent = res.feedback; return; }
+  const told = res.correct || res.feedback.toLowerCase().includes(String(res.answer).toLowerCase());
+  out.textContent = heard + res.feedback + (told ? '' : ` The answer is ${res.answer}.`);
+  card.dataset.state = res.correct ? 'right' : 'again';
+  card.dataset.answer = res.answer;
+  card.querySelector('.reply').remove();
+  card.querySelector('.back').remove();
+  const next = card.querySelector('.next');
+  next.hidden = false; next.focus({preventScroll: true});
+  if (!firstOpen()) next.firstChild.textContent = 'See my picture ';
+  next.onclick = () => firstOpen() ? go(firstOpen()) : finish();
+  colour(card.dataset.part, res.correct);
   say(res.feedback);
-  if (res.lesson_done) setTimeout(() => document.getElementById('done').classList.remove('hidden'), 1200);
 }
 
-async function send(card, text) {
-  const r = await fetch('/api/answer', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({qid: card.dataset.qid, text})});
-  show(card, await r.json());
+async function ask(card, url, options) {
+  const out = card.querySelector('.result'), controls = card.querySelectorAll('.reply button, .reply input');
+  out.textContent = 'Checking';
+  controls.forEach(c => c.disabled = true);
+  try {
+    const r = await fetch(url, {method: 'POST', ...options});
+    if (!r.ok) throw new Error(r.status);
+    show(card, await r.json());
+  } catch (e) { out.textContent = "That didn't send. Check the internet and try again."; }
+  controls.forEach(c => c.disabled = false);
+}
+const send = (card, text) => ask(card, '/api/answer', {headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({qid: card.dataset.qid, text})});
+
+function meter(stream, mic) {  // five squares that fill with how loud the child is speaking
+  const ctx = new AudioContext(), node = ctx.createAnalyser(), squares = [...mic.querySelectorAll('.level i')];
+  ctx.createMediaStreamSource(stream).connect(node);
+  const wave = new Uint8Array(node.fftSize);
+  const timer = setInterval(() => {
+    node.getByteTimeDomainData(wave);
+    const loud = Math.max(...wave.map(v => Math.abs(v - 128))) / 10;
+    squares.forEach((s, i) => s.classList.toggle('on', loud > i + .5));
+  }, 80);
+  return () => { clearInterval(timer); ctx.close(); squares.forEach(s => s.classList.remove('on')); };
 }
 
-document.querySelectorAll('.q').forEach(card => {
-  const f = card.querySelector('form.answer');
-  if (f) f.onsubmit = e => { e.preventDefault(); const v = f.a.value.trim(); if (v) send(card, v); };
+cards.forEach(card => {
+  const form = card.querySelector('form.answer'), mic = card.querySelector('.mic');
+  if (form) form.onsubmit = e => { e.preventDefault(); const v = form.a.value.trim(); if (v) send(card, v); };
+  if (card.querySelector('.pad')) {
+    if (matchMedia('(pointer: coarse)').matches) form.a.inputMode = 'none';  // our own number pad, so the picture stays in view
+    card.querySelectorAll('.pad button').forEach(b => b.onclick = () => { if (form.a.value.length < 8) form.a.value += b.dataset.key; });
+    card.querySelector('.rub').onclick = () => form.a.value = form.a.value.slice(0, -1);
+  }
   card.querySelectorAll('.choice').forEach(b => b.onclick = () => send(card, b.dataset.val));
-  const mic = card.querySelector('.mic');
-  if (!mic) return;
-  let rec = null, chunks = [];
+  card.querySelector('.back').onclick = () => go(learn);
+  const label = mic.querySelector('span');
+  let rec = null;
   mic.onclick = async () => {
     if (rec && rec.state === 'recording') { rec.stop(); return; }
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
-    catch (e) { card.querySelector('.result').textContent = 'Microphone not allowed. You can type instead.'; return; }
-    rec = new MediaRecorder(stream); chunks = [];
+    catch (e) { card.querySelector('.result').textContent = 'The microphone is off. You can type instead.'; return; }
+    if (player) player.pause();
+    const chunks = [], stopMeter = meter(stream, mic);
+    rec = new MediaRecorder(stream);
     rec.ondataavailable = e => chunks.push(e.data);
-    rec.onstop = async () => {
-      stream.getTracks().forEach(t => t.stop());
-      mic.classList.remove('on'); mic.textContent = '🎤 Say it';
-      const fd = new FormData();
-      fd.append('qid', card.dataset.qid);
-      fd.append('audio', new Blob(chunks, {type: rec.mimeType || 'audio/webm'}), 'answer.webm');
-      chunks = [];
-      card.querySelector('.result').textContent = 'Listening...';
-      const r = await fetch('/api/answer-voice', {method: 'POST', body: fd});
-      show(card, await r.json());
+    rec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop()); stopMeter();
+      mic.classList.remove('on'); label.textContent = 'Say it';
+      const body = new FormData();
+      body.append('qid', card.dataset.qid);
+      body.append('audio', new Blob(chunks, {type: rec.mimeType || 'audio/webm'}), 'answer.webm');
+      ask(card, '/api/answer-voice', {body});
     };
-    rec.start(); mic.classList.add('on'); mic.textContent = '⏹ Stop';
+    rec.start(); mic.classList.add('on'); label.textContent = 'Tap when done';
     setTimeout(() => rec.state === 'recording' && rec.stop(), 8000);
   };
 });
+
+if (learn) {
+  const begun = cards.some(c => c.dataset.state), start = document.getElementById('start');
+  if (begun) start.firstChild.textContent = 'Carry on colouring ';
+  start.onclick = () => firstOpen() ? go(firstOpen()) : finish();
+  if (!firstOpen()) finish();
+}

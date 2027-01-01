@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -11,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import boxsync, config, gateway, memory, store, tutor
+from . import boxsync, config, gateway, memory, pictures, store, tutor
 
 log = logging.getLogger("bixel.web")
 HERE = Path(__file__).parent
@@ -19,6 +20,8 @@ app = FastAPI(title="Bixel")
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 store.init()
+templates.env.filters["day"] = lambda iso: f"{date.fromisoformat(iso):%a} {int(iso[-2:])} {date.fromisoformat(iso):%b}"
+ASSETS = max(int(f.stat().st_mtime) for f in (HERE / "static").glob("*.*"))
 
 COOKIE = "bixel_parent"
 
@@ -38,7 +41,9 @@ def need_parent(req: Request) -> None:
 
 
 def render(req: Request, name: str, **ctx) -> HTMLResponse:
-    ctx.update(kid=config.Kid.load(), services=gateway.status())
+    kid = config.Kid.load()
+    ctx.update(kid=kid, services=gateway.status(), assets=ASSETS,
+               picture=lambda les: pictures.picture(les, kid.interests))
     return templates.TemplateResponse(req, name, ctx)
 
 
@@ -46,7 +51,8 @@ def render(req: Request, name: str, **ctx) -> HTMLResponse:
 
 @app.get("/", response_class=HTMLResponse)
 def home(req: Request):
-    return render(req, "kid.html", lesson=store.next_lesson(), stats=store.stats())
+    return render(req, "kid.html", lesson=store.next_lesson(), stats=store.stats(),
+                  finished=[l for l in store.lessons(60) if l["done"]])
 
 
 @app.get("/lesson/{lid}", response_class=HTMLResponse)
@@ -54,7 +60,7 @@ def lesson_page(req: Request, lid: int):
     les = store.lesson(lid)
     if not les:
         raise HTTPException(404)
-    return render(req, "kid.html", lesson=les, stats=store.stats())
+    return render(req, "kid.html", lesson=les, stats=store.stats(), finished=[])
 
 
 @app.post("/api/answer")

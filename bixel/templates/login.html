@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Grown-ups{% endblock %}
+{% block bodyclass %}grown gate{% endblock %}
+{% block nav %}<a href="/">{{ kid.name }}'s page</a>{% endblock %}
 {% block main %}
-<section class="card narrow">
+<main class="pin">
   <h1>Grown-ups only</h1>
-  <p>Enter the parent PIN to see {{ kid.name }}'s progress and add pages.</p>
-  {% if bad %}<p class="bad">That PIN didn't match.</p>{% endif %}
+  <p>Enter your PIN to add workbook pages and see how {{ kid.name }} is doing.</p>
   <form method="post" action="/parent/login">
-    <input name="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" autofocus>
-    <button>Open</button>
+    <label for="pin">PIN</label>
+    <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" autofocus {% if bad %}aria-invalid="true" aria-describedby="bad"{% endif %}>
+    {% if bad %}<p class="bad" id="bad">That PIN didn't match. Try again.</p>{% endif %}
+    <button class="main">Open</button>
   </form>
-</section>
+</main>
 {% endblock %}

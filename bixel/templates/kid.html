@@ -1,43 +1,59 @@
 {% extends "base.html" %}
+{% import "_parts.html" as ui %}
+{% block title %}{{ lesson.title if lesson else 'Bixel' }}{% endblock %}
 {% block bodyclass %}kid{% endblock %}
 {% block main %}
+{% set pic = picture(lesson) %}
+<main class="book">
+<div class="sheet" style="--rows:{{ pic.rows }}">{{ ui.drawing(pic, lesson is not none) }}</div>
+<div class="work">
 {% if not lesson %}
-<section class="card hello">
-  <h1>Hi {{ kid.name }}!</h1>
-  <p class="big">No new lesson yet. Ask a grown-up to snap your next workbook page.</p>
-  <p class="muted">You've answered {{ stats.answers }} questions so far{% if stats.answers %}, {{ stats.correct }} right{% endif %}.</p>
+<section class="step">
+  <h1>No new lesson yet</h1>
+  <p class="read-me">Ask a grown-up to photograph your next workbook page, {{ kid.name }}. It comes with a new picture to colour in.</p>
+  {% if finished %}
+  <h2>Your pictures</h2>
+  <ul class="gallery">{% for l in finished %}<li><a href="/lesson/{{ l.id }}">{{ ui.drawing(picture(l), false, 'Finished picture') }}<span>{{ l.title }}</span></a></li>{% endfor %}</ul>
+  {% endif %}
 </section>
 {% else %}
-<section class="card lesson" data-lesson="{{ lesson.id }}">
-  <p class="tag">{{ 'Warm-up review' if lesson.kind == 'review' else lesson.body.subject or 'Lesson' }}</p>
+<section class="step" id="learn">
+  <p class="subject">{{ 'Warm-up' if lesson.kind == 'review' else lesson.body.subject or 'Lesson' }}</p>
   <h1>{{ lesson.title }}</h1>
-  <p class="big" id="explain">{{ lesson.body.explain }}</p>
-  {% if lesson.body.example %}<p class="example"><b>Example:</b> {{ lesson.body.example }}</p>{% endif %}
-  <button class="read" data-say="{{ lesson.title }}. {{ lesson.body.explain }} {{ lesson.body.example }}">🔊 Read it to me</button>
-  {% if lesson.body.fun_fact %}<p class="fun">⭐ {{ lesson.body.fun_fact }}</p>{% endif %}
-</section>
-
-<section class="quiz">
-  {% for q in lesson.questions %}
-  <div class="card q {% if q.last_answer %}{{ 'right' if q.last_answer.correct else 'wrong' }}{% endif %}" data-qid="{{ q.id }}">
-    <p class="qn">Question {{ loop.index }} of {{ lesson.questions|length }}</p>
-    <p class="qtext">{{ q.q }}</p>
-    <button class="read small" data-say="{{ q.q }}">🔊</button>
-    {% if q.last_answer %}
-      <p class="result">{{ q.last_answer.feedback }}</p>
-    {% else %}
-      {% if q.choices %}
-        <div class="choices">{% for c in q.choices %}<button class="choice" data-val="{{ c }}">{{ c }}</button>{% endfor %}</div>
-      {% else %}
-        <form class="answer"><input name="a" autocomplete="off" placeholder="Your answer"><button>Check</button></form>
-      {% endif %}
-      <button class="mic">🎤 Say it</button>
-      <p class="result"></p>
-    {% endif %}
+  <p class="read-me">{{ lesson.body.explain }}</p>
+  {% if lesson.body.example %}<p class="read-me example">{{ lesson.body.example }}</p>{% endif %}
+  {% if lesson.body.fun_fact %}<p class="fact"><b>Did you know?</b> {{ lesson.body.fun_fact }}</p>{% endif %}
+  <div class="actions">
+    <button class="main" id="start">Start colouring {{ ui.icon('next') }}</button>
+    <button class="quiet" data-say="{{ lesson.title }}. {{ lesson.body.explain }} {{ lesson.body.example }}">{{ ui.icon('listen') }} Read it to me</button>
   </div>
-  {% endfor %}
-  <div class="card done hidden" id="done"><h2>All done! 🎉</h2><p>Great work today, {{ kid.name }}.</p><a class="btn" href="/">See what's next</a></div>
+</section>
+{% for q in lesson.questions %}
+<section class="step q" data-qid="{{ q.id }}" data-part="{{ loop.index0 }}" data-answer="{{ q.answer if q.last_answer else '' }}" data-state="{{ '' if not q.last_answer else 'right' if q.last_answer.correct else 'again' }}" hidden>
+  <p class="subject">Question {{ loop.index }} of {{ lesson.questions|length }}</p>
+  <div class="ask"><h2 tabindex="-1">{{ q.q }}</h2><button class="round" data-say="{{ q.q }}" aria-label="Read the question to me">{{ ui.icon('listen') }}</button></div>
+  <div class="reply">
+  {% if q.choices %}
+    <div class="choices">{% for c in q.choices %}<button class="choice" data-val="{{ c }}">{{ c }}</button>{% endfor %}</div>
+  {% else %}
+    <form class="answer"><input name="a" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="Your answer" {% if q.answer.isdigit() %}inputmode="numeric" maxlength="8" class="short"{% endif %}>{% if q.answer.isdigit() %}<button type="button" class="round rub" aria-label="Rub out the last number">{{ ui.icon('rub') }}</button>{% endif %}<button class="main">Check</button></form>
+    {% if q.answer.isdigit() %}<div class="pad">{% for n in '1234567890' %}<button type="button" data-key="{{ n }}">{{ n }}</button>{% endfor %}</div>{% endif %}
+  {% endif %}
+    <button class="quiet mic">{{ ui.icon('mic') }} <span>Say it</span><span class="level" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+  </div>
+  <p class="result" role="status"></p>
+  <button class="main next" hidden>Next {{ ui.icon('next') }}</button>
+  <button class="link back">{{ ui.icon('back') }} Look at the lesson again</button>
+</section>
+{% endfor %}
+<section class="step" id="done" hidden>
+  <h1 tabindex="-1">Your {{ pic.name }} is finished</h1>
+  <p class="read-me" id="tally"></p>
+  <ol class="recap"></ol>
+  <div class="actions"><a class="main" href="/">What's next {{ ui.icon('next') }}</a></div>
 </section>
 {% endif %}
+</div>
+</main>
 {% endblock %}
-{% block scripts %}<script src="/static/kid.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/kid.js?v={{ assets }}"></script>{% endblock %}
