@@ -176,16 +176,20 @@ def box_download(file_id: str) -> bytes:
 
 
 def box_upload(folder_id: str, name: str, data: bytes) -> dict | None:
-    """Upload a file. Box uploads go to a second host, so this uses its own
-    connector variable (BIXEL_BOX_UPLOAD_URL); if that isn't set up it logs
-    and moves on, because a missing copy in Box shouldn't stop a lesson."""
-    if BOX_UPLOAD.mode == "mock":
-        log.info("box upload skipped (no BOX_UPLOAD connector): %s", name)
+    """Upload a file. The Sprites Box connector takes uploads at /upload on the
+    same connection; a direct key uses Box's separate upload host. A failure is
+    logged, because a missing copy in Box shouldn't stop a lesson."""
+    if BOX.mode == "connector":
+        service, path = BOX, "/upload/files/content"
+    else:
+        service, path = BOX_UPLOAD, "/2.0/files/content"
+    if service.mode == "mock":
+        log.info("box upload skipped (Box not connected): %s", name)
         return None
     try:
-        r = BOX_UPLOAD.request("POST", "/2.0/files/content",
-                               data={"attributes": json.dumps({"name": name, "parent": {"id": folder_id}})},
-                               files={"file": (name, data)})
+        r = service.request("POST", path,
+                            data={"attributes": json.dumps({"name": name, "parent": {"id": folder_id}})},
+                            files={"file": (name, data)})
         return r.json()
     except Exception as e:  # noqa: BLE001
         log.warning("box upload failed for %s: %s", name, e)
