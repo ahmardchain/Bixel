@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Grown-ups{% endblock %}
+{% block nav %}<a href="/">{{ kid.name }}'s page</a> <a href="/parent/logout">Log out</a>{% endblock %}
+{% block main %}
+{% if msg %}<p class="flash">{{ msg }}</p>{% endif %}
+<div class="grid">
+<section class="card">
+  <h2>Add today's page</h2>
+  <p class="muted">Snap a workbook page. Bixel writes a lesson and 5 questions at {{ kid.name }}'s level{% if weak %}, with 2 that revisit {{ weak[0].label }}{% endif %}.</p>
+  <form method="post" action="/parent/page" enctype="multipart/form-data" class="stack">
+    <input type="file" name="photo" accept="image/*" capture="environment">
+    <textarea name="typed" rows="2" placeholder="Or type what the page is about (optional)"></textarea>
+    <button>Make the lesson</button>
+  </form>
+  {% if box_ready %}
+  <form method="post" action="/parent/poll-box"><button class="ghost">Check the Box folder now</button></form>
+  <p class="muted small">Photos dropped in {{ kid.name }}'s Box inbox are picked up every 15 minutes.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>How {{ kid.name }} is doing</h2>
+  <div class="nums">
+    <div><b>{{ stats.lessons }}</b><span>lessons</span></div>
+    <div><b>{{ stats.answers }}</b><span>answers</span></div>
+    <div><b>{% if stats.answers %}{{ (100*stats.correct/stats.answers)|round|int }}%{% else %}–{% endif %}</b><span>right</span></div>
+  </div>
+  {% if weak %}
+  <h3>Still practising</h3>
+  <ul class="topics">{% for t in weak %}<li><span>{{ t.label }}</span><span class="bar"><i style="width:{{ (100*(t.accuracy or 0))|int }}%"></i></span><span>{{ (100*(t.accuracy or 0))|int }}%</span></li>{% endfor %}</ul>
+  <form method="post" action="/parent/plan"><button class="ghost">Make a review for today</button></form>
+  {% endif %}
+  {% if topics %}
+  <details><summary>All topics ({{ topics|length }})</summary>
+  <ul class="topics">{% for t in topics %}{% if t.attempts %}<li><span>{{ t.label }}</span><span class="bar"><i style="width:{{ (100*(t.accuracy or 0))|int }}%"></i></span><span>{{ t.correct }}/{{ t.attempts }}</span></li>{% endif %}{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>
+
+<section class="card" id="report">
+  <h2>Friday report</h2>
+  {% if report %}<pre class="report">{{ report.body }}</pre>{% else %}<p class="muted">The first report comes on Friday evening.</p>{% endif %}
+  <form method="post" action="/parent/report"><button class="ghost">Write it now</button></form>
+</section>
+
+<section class="card">
+  <h2>Lessons</h2>
+  <ul class="lessons">{% for l in lessons %}<li><a href="/lesson/{{ l.id }}">{{ l.title }}</a> <span class="muted">{{ l.for_date }} · {{ l.kind }}{% if l.done %} · done{% endif %}</span></li>{% else %}<li class="muted">None yet.</li>{% endfor %}</ul>
+  <h3>Recent activity</h3>
+  <ul class="events">{% for e in events %}<li><span class="muted">{{ e.when }}</span> {{ e.detail }}</li>{% endfor %}</ul>
+</section>
+
+<section class="card">
+  <h2>About {{ kid.name }}</h2>
+  <form method="post" action="/parent/profile" class="stack">
+    <label>Name <input name="name" value="{{ kid.name }}"></label>
+    <label>Age <input name="age" type="number" min="3" max="16" value="{{ kid.age }}"></label>
+    <label>Class <input name="grade" value="{{ kid.grade }}"></label>
+    <label>Reading level <input name="reading_level" value="{{ kid.reading_level }}"></label>
+    <label>Likes <input name="interests" value="{{ kid.interests|join(', ') }}"></label>
+    <button class="ghost">Save</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ kid.name }}'s data</h2>
+  <p class="muted">Everything lives on this Sprite{% if services.box != 'mock' %} and in your Box folder{% endif %}. Spoken answers are turned into text and the recording is dropped straight away. A snapshot is saved each night, and Sunday's is the week start you can rewind to.</p>
+  <form method="post" action="/parent/wipe" class="stack">
+    <input name="confirm" placeholder="Type DELETE to erase everything">
+    <button class="danger">Delete all of {{ kid.name }}'s data</button>
+  </form>
+</section>
+</div>
+{% endblock %}

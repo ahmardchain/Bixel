@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block bodyclass %}kid{% endblock %}
+{% block main %}
+{% if not lesson %}
+<section class="card hello">
+  <h1>Hi {{ kid.name }}!</h1>
+  <p class="big">No new lesson yet. Ask a grown-up to snap your next workbook page.</p>
+  <p class="muted">You've answered {{ stats.answers }} questions so far{% if stats.answers %}, {{ stats.correct }} right{% endif %}.</p>
+</section>
+{% else %}
+<section class="card lesson" data-lesson="{{ lesson.id }}">
+  <p class="tag">{{ 'Warm-up review' if lesson.kind == 'review' else lesson.body.subject or 'Lesson' }}</p>
+  <h1>{{ lesson.title }}</h1>
+  <p class="big" id="explain">{{ lesson.body.explain }}</p>
+  {% if lesson.body.example %}<p class="example"><b>Example:</b> {{ lesson.body.example }}</p>{% endif %}
+  <button class="read" data-say="{{ lesson.title }}. {{ lesson.body.explain }} {{ lesson.body.example }}">🔊 Read it to me</button>
+  {% if lesson.body.fun_fact %}<p class="fun">⭐ {{ lesson.body.fun_fact }}</p>{% endif %}
+</section>
+
+<section class="quiz">
+  {% for q in lesson.questions %}
+  <div class="card q {% if q.last_answer %}{{ 'right' if q.last_answer.correct else 'wrong' }}{% endif %}" data-qid="{{ q.id }}">
+    <p class="qn">Question {{ loop.index }} of {{ lesson.questions|length }}</p>
+    <p class="qtext">{{ q.q }}</p>
+    <button class="read small" data-say="{{ q.q }}">🔊</button>
+    {% if q.last_answer %}
+      <p class="result">{{ q.last_answer.feedback }}</p>
+    {% else %}
+      {% if q.choices %}
+        <div class="choices">{% for c in q.choices %}<button class="choice" data-val="{{ c }}">{{ c }}</button>{% endfor %}</div>
+      {% else %}
+        <form class="answer"><input name="a" autocomplete="off" placeholder="Your answer"><button>Check</button></form>
+      {% endif %}
+      <button class="mic">🎤 Say it</button>
+      <p class="result"></p>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <div class="card done hidden" id="done"><h2>All done! 🎉</h2><p>Great work today, {{ kid.name }}.</p><a class="btn" href="/">See what's next</a></div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/kid.js"></script>{% endblock %}

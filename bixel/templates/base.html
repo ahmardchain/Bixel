@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Bixel{% endblock %} · {{ kid.name }}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<header class="top">
+  <a class="brand" href="/"><span class="dot"></span>Bixel</a>
+  <span class="who">{{ kid.name }}'s tutor</span>
+  <nav>{% block nav %}<a href="/parent">Grown-ups</a>{% endblock %}</nav>
+</header>
+<main>{% block main %}{% endblock %}</main>
+<footer class="foot">Runs on {{ kid.name }}'s own Sprite. Keys stay in Sprites connectors.
+  {% for k, v in services.items() %}<span class="pill {{ v }}">{{ k }}: {{ v }}</span>{% endfor %}
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>
