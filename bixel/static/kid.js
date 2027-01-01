@@ -33,8 +33,29 @@ function go(step) {
 
 function colour(part, correct) {
   document.querySelectorAll(`.sheet .px[data-part="${part}"]`).forEach((p, i) => {
-    setTimeout(() => p.classList.add('on', ...(correct ? [] : ['again'])), i * 22);
+    setTimeout(() => p.classList.add('on', correct ? 'pop' : 'again'), i * 22);
   });
+}
+
+// The finished picture squashes, hops and lands, and a few of its own squares fly off.
+function hop() {
+  const pic = document.querySelector('.sheet .drawing');
+  if (!pic.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  pic.animate([
+    {transform: 'none'}, {transform: 'scale(1.06,.9)', offset: .18}, {transform: 'translateY(-7%) scale(.96,1.06)', offset: .45},
+    {transform: 'scale(1.07,.92)', offset: .7}, {transform: 'scale(.99,1.02)', offset: .86}, {transform: 'none'},
+  ], {duration: 700, easing: 'ease-in-out'});
+  const box = pic.getBoundingClientRect(), size = box.width / 16, inks = [...pic.querySelectorAll('.ink')];
+  for (let i = 0; i < 22; i++) {
+    const bit = document.createElement('i'), side = i % 2 ? 1 : -1, far = size * (2 + Math.random() * 5);
+    bit.className = 'bit';
+    bit.style.cssText = `left:${box.left + box.width * (.5 + side * .3)}px;top:${box.top + box.height * .8}px;width:${size * .6}px;height:${size * .6}px;background:${inks[Math.floor(Math.random() * inks.length)].getAttribute('fill')}`;
+    document.body.append(bit);
+    bit.animate([
+      {transform: 'none', opacity: 1}, {transform: `translate(${side * far * .6}px,${-size * (2 + Math.random() * 6)}px) rotate(${side * 120}deg)`, opacity: 1, offset: .45, easing: 'ease-in'},
+      {transform: `translate(${side * far}px,${size * 3}px) rotate(${side * 260}deg)`, opacity: 0},
+    ], {duration: 800 + Math.random() * 300, delay: 480, easing: 'ease-out', fill: 'backwards'}).onfinish = () => bit.remove();
+  }
 }
 
 function finish() {
@@ -64,7 +85,7 @@ function show(card, res) {
   const next = card.querySelector('.next');
   next.hidden = false; next.focus({preventScroll: true});
   if (!firstOpen()) next.firstChild.textContent = 'See my picture ';
-  next.onclick = () => firstOpen() ? go(firstOpen()) : finish();
+  next.onclick = () => firstOpen() ? go(firstOpen()) : (finish(), hop());
   colour(card.dataset.part, res.correct);
   say(res.feedback);
 }
