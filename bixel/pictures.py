@@ -109,3 +109,11 @@ def picture(lesson: dict | None, interests: list[str]) -> dict:
         state = "" if not last else "on" if last["correct"] else "on again"
         cells.append({"x": x, "y": y, "colour": colour, "part": part, "state": state})
     return {"name": name, "rows": len(rows), "cells": cells}
+
+
+def half_done() -> dict:
+    """The picture on the demo's first page, part coloured in."""
+    pic = picture(None, ["cats"])
+    for c in pic["cells"][:int(len(pic["cells"]) * 0.62)]:
+        c["state"] = "on"
+    return pic

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
@@ -14,9 +16,26 @@ HOME = Path(os.environ.get("BIXEL_HOME", "/home/sprite/bixel-data"))
 GATEWAY = os.environ.get("BIXEL_GATEWAY", "https://api.sprites.dev/v1/gateway")
 
 
+# Set per request in the open demo (see demo.py): whose copy this is, and from where.
+COPY: ContextVar[str | None] = ContextVar("bixel_copy", default=None)
+ADDRESS: ContextVar[str] = ContextVar("bixel_address", default="")
+
+
+@contextmanager
+def using(copy_id: str | None):
+    """Work on one visitor's copy, or on the Sprite's own child with None."""
+    token = COPY.set(copy_id)
+    try:
+        yield
+    finally:
+        COPY.reset(token)
+
+
 def data_dir() -> Path:
-    HOME.mkdir(parents=True, exist_ok=True)
-    return HOME
+    copy_id = COPY.get()
+    home = HOME / "demo" / "copies" / copy_id if copy_id else HOME
+    home.mkdir(parents=True, exist_ok=True)
+    return home
 
 
 @dataclass

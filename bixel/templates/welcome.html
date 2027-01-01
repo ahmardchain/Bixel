@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_parts.html" as ui %}
+{% block title %}Try it{% endblock %}
+{% block bodyclass %}kid{% endblock %}
+{% block nav %}<a href="https://github.com/ahmardchain/Bixel">Source code</a>{% endblock %}
+{% block main %}
+<main class="book">
+<div class="sheet" style="--rows:{{ pic.rows }}">{{ ui.drawing(pic, false, 'A half-coloured cat') }}</div>
+<div class="work">
+<section class="step">
+  <h1>A home tutor that remembers what your child got wrong</h1>
+  <p class="read-me">Photograph tonight's workbook page. Bixel turns it into a short lesson and five questions, and brings back the ones your child missed.</p>
+  {% if full %}<p class="read-me" role="status"><b>{{ full }}</b></p>{% endif %}
+  <form method="post" action="/demo"><button class="main">Try it as Amina, aged 8 {{ ui.icon('next') }}</button></form>
+  <p class="fact">No sign-in. You get your own copy with the child's page and the parent's page both open, and a week of sample answers. Amina is invented. Please don't put in a real child's details. Your copy is deleted 2 days after you last use it.</p>
+</section>
+</div>
+</main>
+{% endblock %}

@@ -15,8 +15,18 @@ log = logging.getLogger("bixel.box")
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic")
 
 
+def inbox() -> str | None:
+    """The demo reads a separate folder that only ever holds invented pages."""
+    return config.env("BIXEL_DEMO_BOX_INBOX" if config.COPY.get() else "BIXEL_BOX_INBOX")
+
+
+def outbox() -> str | None:
+    """Visitors to the demo never write into the parent's Box."""
+    return None if config.COPY.get() else config.env("BIXEL_BOX_OUT")
+
+
 def ready() -> bool:
-    return gateway.BOX.mode != "mock" and bool(config.env("BIXEL_BOX_INBOX"))
+    return gateway.BOX.mode != "mock" and bool(inbox())
 
 
 def poll(limit: int = 5) -> int:
@@ -24,7 +34,7 @@ def poll(limit: int = 5) -> int:
     if not ready():
         return 0
     made = 0
-    for item in gateway.box_list(config.env("BIXEL_BOX_INBOX")):
+    for item in gateway.box_list(inbox()):
         if item.get("type") != "file" or not item["name"].lower().endswith(IMAGE_EXT):
             continue
         if store.seen_box_file(item["id"]):
@@ -57,7 +67,7 @@ def lesson_sheet(lid: int) -> str:
 
 
 def save_lesson_sheet(lid: int) -> None:
-    out = config.env("BIXEL_BOX_OUT")
+    out = outbox()
     if not out:
         return
     kid = config.Kid.load().name
@@ -65,7 +75,7 @@ def save_lesson_sheet(lid: int) -> None:
 
 
 def save_report(body: str) -> None:
-    out = config.env("BIXEL_BOX_OUT")
+    out = outbox()
     if out:
         kid = config.Kid.load().name
         gateway.box_upload(out, f"{kid}-week-{store.today()}.md", body.encode())

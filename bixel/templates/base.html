@@ -9,7 +9,8 @@
 <link rel="preload" href="/static/fonts/andika-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css?v={{ assets }}">
 </head>
-<body class="{% block bodyclass %}{% endblock %}">
+<body class="{% block bodyclass %}{% endblock %}{% if guide %} demo{% endif %}">
+{% if guide %}<aside class="strip" aria-label="Demo guide"><p><b>Try this, {{ guide.n }} of 4</b> {{ guide.text }}</p>{% if request.url.path != guide.href %}<a href="{{ guide.href }}">{{ guide.go }}</a>{% endif %}</aside>{% endif %}
 <header class="top">
   <a class="brand" href="/"><svg viewBox="0 0 3 4" aria-hidden="true"><path d="M0 0h1v1h2v3H0z"/><path class="lit" d="M1 2h1v1H1z"/></svg>Bixel</a>
   <nav>{% block nav %}<a href="/parent">Grown-ups</a>{% endblock %}</nav>

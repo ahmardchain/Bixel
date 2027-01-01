@@ -8,6 +8,7 @@ Set BIXEL_PINECONE_INDEX_URL to the connector base for the index host.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -23,6 +24,8 @@ API_VERSION = "2025-10"
 
 
 def namespace() -> str:
+    if config.COPY.get():
+        return "demo-" + hashlib.sha256(config.COPY.get().encode()).hexdigest()[:16]
     return config.env("BIXEL_KID_ID") or re.sub(r"\W+", "-", store_kid_name().lower())
 
 

@@ -2,6 +2,7 @@
 and the Friday report."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import random
@@ -9,7 +10,7 @@ import re
 import time
 from datetime import date, datetime, timedelta
 
-from . import config, gateway, memory, store
+from . import config, demo, gateway, memory, store
 
 log = logging.getLogger("bixel.tutor")
 
@@ -113,6 +114,31 @@ def _as_number(s: str):
         return float(s.replace(",", ""))
     except ValueError:
         return None
+
+
+def speech(text: str) -> bytes | None:
+    """Read a lesson, a question or feedback aloud. Anything else is refused, so the
+    page can't be used as a free voice service. Each line is only made once."""
+    text = " ".join(text.split())
+    shared = config.COPY.get() and text in {t[:1800] for t in demo.sample_texts()}
+    if not shared and not _is_ours(text):
+        return None
+    folder = (config.HOME / "demo" if shared else config.data_dir()) / "voice"
+    f = folder / (hashlib.sha256(text.encode()).hexdigest()[:32] + ".mp3")
+    if f.exists():
+        return f.read_bytes()
+    audio = gateway.speak(text)
+    if audio:
+        folder.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(audio)
+    return audio
+
+
+def _is_ours(text: str) -> bool:
+    with store.db() as c:
+        said = [r[0] for r in c.execute("SELECT q FROM questions UNION SELECT feedback FROM answers")]
+        said += [demo.lesson_speech(r["title"], json.loads(r["body"])) for r in c.execute("SELECT title, body FROM lessons")]
+    return any(text == " ".join((s or "").split())[:1800].strip() for s in said if s)
 
 
 def grade(qid: int, given: str, via: str = "text") -> dict:

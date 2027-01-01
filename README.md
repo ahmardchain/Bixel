@@ -2,6 +2,44 @@
 
 **A personal tutor for each of your kids that remembers every lesson, living on its own Sprite.**
 
+## How to test
+
+**Open [bixel-amina-b66h5.sprites.app](https://bixel-amina-b66h5.sprites.app) and press "Try it as Amina, aged 8".**
+No sign-in, no PIN, no Fly.io account. It takes about 3 minutes, and a strip on every page says what to try next.
+
+1. **Be Amina.** Answer her five questions by tapping, typing or speaking. Get "7 x 6" wrong on purpose and watch its
+   squares come out pencil-shaded. "Read it to me" is Deepgram's voice, and "Say it" is Deepgram listening.
+2. **Be the parent.** Open *Parent's page* and press the sample page *Parts of a plant*, or photograph any workbook page.
+   Gemini reads the photo and writes a lesson in about 15 seconds.
+3. **Play the new lesson.** It's about plants, but the last questions go back to the 7 times table she missed. That is the
+   point of Bixel: yesterday's mistakes come back until they stick.
+4. **Look behind it.** Under *What Bixel remembers*, search "sums she gets wrong" (Pinecone, by meaning). Press
+   *Make a review for today* and, under *Friday report*, *Write it now*. *Check now* picks a page up from Box. The last
+   panel lists what this Sprite did by itself: its nightly checkpoints, Box checks and reports.
+
+Every visitor gets a separate copy with its own database and its own Pinecone namespace, so you can press anything,
+including *Delete everything*. To start again, clear the site's cookies or use a private window.
+
+<details><summary>What stops a public page from spending all the credit</summary>
+
+Every paid call passes one counter first (`bixel/demo.py`). When a limit is reached, the page says so and what is already
+there keeps working.
+
+| | One visitor | Everyone, per day | Everyone, ever |
+| --- | --- | --- | --- |
+| Lessons and reviews written (Gemini) | 6 | 60 | 400 |
+| Feedback on wrong answers, report notes (Gemini) | 25 | 400 | 3,000 |
+| Characters read aloud (Deepgram) | 8,000 | 40,000 | 200,000 |
+| Spoken answers (Deepgram) | 20 | 200 | 1,500 |
+
+At list prices that is about COST_DAY a day at the very most, and COST_EVER in total. There is also a limit per network
+address, the voice only reads Bixel's own lessons, and each line is paid for once and then replayed from disk.
+Visitors can't reach the Sprite's own child, write to the parent's Box, or see each other. Tests: `tests/test_demo.py`.
+
+</details>
+
+## What it does
+
 Snap a photo of tonight's workbook page. Bixel reads it, teaches it back at your child's
 level, quizzes them out loud after school, and remembers every slip. Tomorrow's lesson
 quietly brings the slip back until it sticks. On Friday you get a short report.
@@ -62,7 +100,9 @@ python -m bixel serve --port 8080
 # open http://localhost:8080/parent (PIN 1234), type "the 7 times table", then open http://localhost:8080/
 ```
 
-Tests: `PYTHONPATH=. python tests/test_flow.py`
+To try the open demo locally, add `BIXEL_DEMO=1`.
+
+Tests: `PYTHONPATH=. python tests/test_flow.py` and `PYTHONPATH=. python tests/test_demo.py`
 
 ## Put it on Sprites
 

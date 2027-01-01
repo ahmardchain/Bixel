@@ -84,6 +84,12 @@ PINECONE_INDEX = Service("PINECONE_INDEX", "", "Api-Key")
 GEMINI = Service("GEMINI", "https://generativelanguage.googleapis.com", "x-goog-api-key")
 
 
+def _limit(kind: str, n: int = 1) -> None:
+    """Count a paid call against the open demo's limits."""
+    from . import demo  # demo needs memory, which needs this file
+    demo.spend(kind, n)
+
+
 def model_mode() -> str:
     """Which brain is wired up: Anthropic first, then Gemini, else mock."""
     for s in (ANTHROPIC, GEMINI):
@@ -103,6 +109,7 @@ def status() -> dict:
 def ask_model(system: str, text: str, image: bytes | None = None,
               image_type: str = "image/jpeg", max_tokens: int = 2000) -> str:
     """One call to the model. Returns the reply text."""
+    _limit("lesson" if max_tokens > 300 else "note")
     if ANTHROPIC.mode == "mock" and GEMINI.mode != "mock":
         return _ask_gemini(system, text, image, image_type, max_tokens)
     content: list[dict] = []
@@ -130,7 +137,9 @@ def _ask_gemini(system: str, text: str, image: bytes | None, image_type: str, ma
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"maxOutputTokens": max_tokens},
     }, headers={"Content-Type": "application/json"})
-    cands = r.json().get("candidates", [])
+    data = r.json()
+    log.info("gemini tokens: %s", {k: v for k, v in data.get("usageMetadata", {}).items() if isinstance(v, int)})
+    cands = data.get("candidates", [])
     return "".join(p.get("text", "") for p in cands[0]["content"]["parts"]) if cands else ""
 
 
@@ -149,6 +158,7 @@ def transcribe(audio: bytes, mimetype: str = "audio/webm") -> str:
     dropped as soon as this returns."""
     if DEEPGRAM.mode == "mock":
         return ""
+    _limit("listen")
     r = DEEPGRAM.request("POST", "/v1/listen?model=nova-3&smart_format=true&numerals=true",
                          content=audio, headers={"Content-Type": mimetype})
     alts = r.json()["results"]["channels"][0]["alternatives"]
@@ -159,6 +169,7 @@ def speak(text: str, voice: str | None = None) -> bytes | None:
     """Text to speech, returned as mp3 bytes (None in mock mode)."""
     if DEEPGRAM.mode == "mock":
         return None
+    _limit("voice", len(text[:1900]))
     voice = voice or config.env("BIXEL_VOICE", "aura-2-thalia-en")
     r = DEEPGRAM.request("POST", f"/v1/speak?model={voice}", json={"text": text[:1900]},
                          headers={"Content-Type": "application/json"})

@@ -253,6 +253,7 @@ def wipe() -> None:
     p = db_path()
     if p.exists():
         p.unlink()
-    for f in (config.data_dir() / "pages").glob("*") if (config.data_dir() / "pages").exists() else []:
-        f.unlink()
+    for name in ("pages", "voice"):
+        for f in (config.data_dir() / name).glob("*"):
+            f.unlink()
     init()

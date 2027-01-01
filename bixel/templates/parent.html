@@ -2,7 +2,7 @@
 {% import "_parts.html" as ui %}
 {% block title %}Grown-ups{% endblock %}
 {% block bodyclass %}grown{% endblock %}
-{% block nav %}<a href="/">{{ kid.name }}'s page</a><a href="/parent/logout">Log out</a>{% endblock %}
+{% block nav %}<a href="/">{{ kid.name }}'s page</a>{% if not guide %}<a href="/parent/logout">Log out</a>{% endif %}{% endblock %}
 {% block main %}
 <main class="desk">
 {% if msg %}<p class="flash" role="status">{{ msg }}</p>{% endif %}
@@ -16,13 +16,18 @@
     <label>Or type what it's about<textarea name="typed" rows="2"></textarea></label>
     <button class="main">Make the lesson</button>
   </form>
+  {% if guide %}
+  <div class="aside samples"><p class="soft">No workbook nearby? Use one of these invented pages.</p>
+  {% for key, s in samples.items() %}<form method="post" action="/parent/sample" data-busy="Reading the page"><input type="hidden" name="page" value="{{ key }}"><button class="sample"><img src="/sample/{{ key }}.jpg" alt="" width="72" height="72" loading="lazy"><span>{{ s[1] }}</span></button></form>{% endfor %}
+  </div>
+  {% endif %}
   {% if box_ready %}
-  <form method="post" action="/parent/poll-box" class="aside" data-busy="Checking Box"><p class="soft">Photos in {{ kid.name }}'s Box folder are picked up every 15 minutes in the daytime.</p><button class="quiet">Check now</button></form>
+  <form method="post" action="/parent/poll-box" class="aside" data-busy="Checking Box"><p class="soft">Photos in {% if guide %}the demo's Box folder become lessons too. The real child's folder is checked every 15 minutes in the daytime.{% else %}{{ kid.name }}'s Box folder are picked up every 15 minutes in the daytime.{% endif %}</p><button class="quiet">Check now</button></form>
   {% endif %}
 </section>
 <section class="panel o4">
   <h2>Lessons</h2>
-  <ul class="lessons">{% for l in lessons %}<li><a href="/lesson/{{ l.id }}">{{ ui.drawing(picture(l), false, 'Lesson picture') }}<span><b>{{ l.title }}</b><small>{{ l.for_date|day }}, {{ 'warm-up' if l.kind == 'review' else 'workbook page' }}{% if l.done %}, finished{% endif %}</small></span></a></li>{% else %}<li class="soft">The first one appears here after you add a page.</li>{% endfor %}</ul>
+  <ul class="lessons">{% for l in lessons %}<li><a href="/lesson/{{ l.id }}">{{ ui.drawing(picture(l), false, 'Lesson picture') }}<span><b>{{ l.title }}</b><small>{{ l.for_date|day }}, {{ 'warm-up' if l.kind == 'review' else 'workbook page' }}{% if l.done %}, finished{% endif %}</small></span></a><a class="sheet-link" href="/parent/sheet/{{ l.id }}">Sheet<span class="sr"> for {{ l.title }}</span></a></li>{% else %}<li class="soft">The first one appears here after you add a page.</li>{% endfor %}</ul>
 </section>
 <section class="panel o5">
   <h2>About {{ kid.name }}</h2>
@@ -54,6 +59,11 @@
   </details>
   {% endif %}
 </section>
+<section class="panel o2" id="memory">
+  <h2>What Bixel remembers</h2>
+  <form action="/parent#memory" class="find"><input name="ask" value="{{ ask }}" aria-label="Search {{ kid.name }}'s lessons and mistakes" placeholder="times tables she finds hard" required><button class="quiet">Search</button></form>
+  {% if found is not none %}<ul class="found">{% for f in found %}<li>{{ f.text }}</li>{% else %}<li class="soft">Nothing like that yet.</li>{% endfor %}</ul>{% else %}<p class="soft">Lessons and mistakes are searched by meaning, and the closest ones shape the next lesson.</p>{% endif %}
+</section>
 <section class="panel o3" id="report">
   <h2>Friday report</h2>
   {% if report %}<div class="report">{% for line in report.body.split('\n') %}{% if line.startswith('#') %}<h3>{{ line.lstrip('# ') }}</h3>{% elif line.startswith('- ') %}<p class="row">{{ line[2:] }}</p>{% elif line.strip() %}<p>{{ line }}</p>{% endif %}{% endfor %}</div>{% else %}<p class="soft">The first report comes on Friday evening.</p>{% endif %}
@@ -61,8 +71,12 @@
 </section>
 <section class="panel o6">
   <h2>{{ kid.name }}'s data</h2>
-  <p class="soft">Lessons and answers live on {{ kid.name }}'s own Sprite{% if services.box != 'mock' %}, with copies in your Box folder{% endif %}. Spoken answers become text and the recording is dropped straight away. A snapshot is saved each night, and Sunday's is the week start you can rewind to.</p>
+  <p class="soft">{% if guide %}This is your own copy. Nobody else sees it, and it is deleted 2 days after you last use it. {% endif %}Lessons and answers live on {{ kid.name }}'s own Sprite{% if services.box != 'mock' %}, {% if guide %}and the real child's lesson sheets are copied to the parent's Box{% else %}with copies in your Box folder{% endif %}{% endif %}. Spoken answers become text and the recording is dropped straight away. A snapshot is saved each night, and Sunday's is the week start you can rewind to.</p>
   <dl class="wires">{% for k, v in services.items() %}<div><dt>{{ {'model': 'Lesson writer', 'pinecone_index': 'Pinecone', 'box': 'Box', 'deepgram': 'Deepgram'}.get(k, k) }}</dt><dd class="{{ 'off' if v == 'mock' }}">{{ 'Not connected' if v == 'mock' else v|title if k == 'model' else 'Connected' }}</dd></div>{% endfor %}</dl>
+  {% if sprite_log %}
+  <h3>Done by this Sprite on its own</h3>
+  <ul class="events">{% for e in sprite_log %}<li><span>{{ e.when }}</span>{{ e.detail }}</li>{% endfor %}</ul>
+  {% endif %}
   <details><summary>Recent activity</summary><ul class="events">{% for e in events %}<li><span>{{ e.when }}</span>{{ e.detail }}</li>{% endfor %}</ul></details>
   <details><summary>Delete everything</summary>
   <form method="post" action="/parent/wipe" class="stack">
