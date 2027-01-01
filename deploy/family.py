@@ -49,7 +49,7 @@ def fly(*args: str, check: bool = True) -> str:
 
 
 def sprite_exec(sprite: str, shell: str) -> str:
-    return fly("exec", sprite, "--", "bash", "-lc", shell)
+    return fly("exec", "-s", sprite, "--", "bash", "-lc", shell)
 
 
 def put_file(sprite: str, path: str, text: str) -> None:
@@ -91,12 +91,13 @@ def cmd_add(a) -> None:
     grade = shlex.quote(a.grade or "")
     sprite_exec(name, f"/home/sprite/bixel/deploy/run.sh init --name {shlex.quote(a.kid.title())}"
                       f" --age {a.age} --grade {grade} --likes {likes}")
-    fly("labels", name, "--add", "bixel", check=False)
+    fly("labels", "add", "bixel", name, check=False)
     run = "/home/sprite/bixel/deploy/run.sh"
     fly("automations", "create", name, "check-box", "--cron", "*/15 7-21 * * *", "--timezone", TZ,
         "--exec", "--after", "sleep_if_woken", "--timeout", "10m", "--", run, "poll-box")
+    # "none" keeps the Sprite awake briefly so the nightly checkpoint can be saved after the job exits.
     fly("automations", "create", name, "nightly", "--cron", "0 20 * * *", "--timezone", TZ,
-        "--exec", "--after", "sleep_if_woken", "--timeout", "10m", "--", run, "nightly")
+        "--exec", "--after", "none", "--timeout", "10m", "--", run, "nightly")
     fly("automations", "create", name, "friday-report", "--cron", "0 18 * * FRI", "--timezone", TZ,
         "--exec", "--after", "sleep_if_woken", "--timeout", "10m", "--", run, "report")
     if a.public:
@@ -118,7 +119,7 @@ def cmd_undo(a) -> None:
         if not lines:
             sys.exit("No week-start checkpoint found yet; pass --checkpoint <id> from the list above.")
         ck = lines[-1].split()[0]
-    fly("restore", "-s", name, ck)
+    fly("restore", "--yes", "-s", name, ck)
     print(f"{name} rewound to {ck}. This week's lessons and answers are gone; earlier weeks are kept.")
 
 

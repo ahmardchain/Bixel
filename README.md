@@ -68,7 +68,7 @@ Tests: `PYTHONPATH=. python tests/test_flow.py`
 
 1. In the Sprites dashboard, add connectors for Anthropic (or Google Gemini), Deepgram, Box (root_readwrite) and Pinecone.
    Copy `deploy/family.example.env` to `deploy/family.env` and paste each connector's gateway base
-   (`https://api.sprites.dev/v1/gateway/<provider>/<connection_id>`). These are not keys.
+   (`http://sprite.internal/v1/gateway/<provider>/<connection_id>`). These are not keys.
 2. Create a Pinecone index with integrated embedding (field `text`) and use its host connector for `BIXEL_PINECONE_INDEX_URL`.
 3. Build the template and add children:
 

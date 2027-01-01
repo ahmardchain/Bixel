@@ -12,9 +12,13 @@ import argparse
 import logging
 import shutil
 import subprocess
+import sys
+import time
 from datetime import date
 
 from . import boxsync, config, store, tutor
+
+BUSY = "sprite_operation_in_progress"
 
 
 def checkpoint(comment: str) -> str:
@@ -22,10 +26,34 @@ def checkpoint(comment: str) -> str:
     if not shutil.which("sprite-env"):
         store.log_event("checkpoint", f"(not on a Sprite) would save: {comment}")
         return "skipped"
+    ok, out = _save_checkpoint(comment)
+    if not ok and BUSY in out:
+        # Fly refuses a checkpoint while an automation's command is running, so
+        # a detached helper saves it once this command has exited.
+        subprocess.Popen([sys.executable, "-m", "bixel", "checkpoint", comment, "--wait"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        return "queued"
+    store.log_event("checkpoint", f"{comment}: {'saved' if ok else 'failed: ' + out}"[:300])
+    return "saved" if ok else "failed"
+
+
+def _save_checkpoint(comment: str) -> tuple[bool, str]:
     r = subprocess.run(["sprite-env", "checkpoints", "create", "--comment", comment],
                        capture_output=True, text=True, timeout=120)
-    store.log_event("checkpoint", f"{comment}: {r.stdout.strip() or r.stderr.strip()}"[:300])
-    return r.stdout.strip()
+    out = (r.stdout + r.stderr).strip()
+    return r.returncode == 0 and BUSY not in out, out
+
+
+def checkpoint_when_free(comment: str, tries: int = 30, pause: float = 2) -> str:
+    ok, out = False, ""
+    for _ in range(tries):
+        time.sleep(pause)
+        ok, out = _save_checkpoint(comment)
+        if ok or BUSY not in out:
+            break
+    store.log_event("checkpoint", f"{comment}: {'saved' if ok else 'failed: ' + out}"[:300])
+    return "saved" if ok else "failed"
 
 
 def nightly() -> None:
@@ -54,6 +82,7 @@ def main(argv=None) -> None:
     sub.add_parser("report")
     c = sub.add_parser("checkpoint")
     c.add_argument("comment")
+    c.add_argument("--wait", action="store_true", help="wait for a running automation to end first")
     a = p.parse_args(argv)
 
     store.init()
@@ -78,7 +107,7 @@ def main(argv=None) -> None:
         boxsync.save_report(body)
         print(body)
     elif a.cmd == "checkpoint":
-        print(checkpoint(a.comment))
+        print(checkpoint_when_free(a.comment) if a.wait else checkpoint(a.comment))
 
 
 if __name__ == "__main__":
