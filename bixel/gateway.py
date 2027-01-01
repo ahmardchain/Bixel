@@ -84,10 +84,10 @@ PINECONE_INDEX = Service("PINECONE_INDEX", "", "Api-Key")
 GEMINI = Service("GEMINI", "https://generativelanguage.googleapis.com", "x-goog-api-key")
 
 
-def _limit(kind: str, n: int = 1) -> None:
+def _limit(kind: str, n: int = 1, check: bool = True) -> None:
     """Count a paid call against the open demo's limits."""
     from . import demo  # demo needs memory, which needs this file
-    demo.spend(kind, n)
+    demo.spend(kind, n, check)
 
 
 def model_mode() -> str:
@@ -161,7 +161,11 @@ def transcribe(audio: bytes, mimetype: str = "audio/webm") -> str:
     _limit("listen")
     r = DEEPGRAM.request("POST", "/v1/listen?model=nova-3&smart_format=true&numerals=true",
                          content=audio, headers={"Content-Type": mimetype})
-    alts = r.json()["results"]["channels"][0]["alternatives"]
+    data = r.json()
+    extra = int(data.get("metadata", {}).get("duration", 0) // 10)
+    if extra:
+        _limit("listen", extra, check=False)
+    alts = data["results"]["channels"][0]["alternatives"]
     return alts[0]["transcript"] if alts else ""
 
 

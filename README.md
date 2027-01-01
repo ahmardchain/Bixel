@@ -10,12 +10,12 @@ No sign-in, no PIN, no Fly.io account. It takes about 3 minutes, and a strip on 
 1. **Be Amina.** Answer her five questions by tapping, typing or speaking. Get "7 x 6" wrong on purpose and watch its
    squares come out pencil-shaded. "Read it to me" is Deepgram's voice, and "Say it" is Deepgram listening.
 2. **Be the parent.** Open *Parent's page* and press the sample page *Parts of a plant*, or photograph any workbook page.
-   Gemini reads the photo and writes a lesson in about 15 seconds.
+   Gemini reads the photo and writes a lesson in a few seconds.
 3. **Play the new lesson.** It's about plants, but the last questions go back to the 7 times table she missed. That is the
    point of Bixel: yesterday's mistakes come back until they stick.
 4. **Look behind it.** Under *What Bixel remembers*, search "sums she gets wrong" (Pinecone, by meaning). Press
    *Make a review for today* and, under *Friday report*, *Write it now*. *Check now* picks a page up from Box. The last
-   panel lists what this Sprite did by itself: its nightly checkpoints, Box checks and reports.
+   panel lists what this Sprite has done by itself (pages found in Box, nightly checkpoints, Friday reports).
 
 Every visitor gets a separate copy with its own database and its own Pinecone namespace, so you can press anything,
 including *Delete everything*. To start again, clear the site's cookies or use a private window.
@@ -30,9 +30,9 @@ there keeps working.
 | Lessons and reviews written (Gemini) | 6 | 60 | 400 |
 | Feedback on wrong answers, report notes (Gemini) | 25 | 400 | 3,000 |
 | Characters read aloud (Deepgram) | 8,000 | 40,000 | 200,000 |
-| Spoken answers (Deepgram) | 20 | 200 | 1,500 |
+| Spoken answers, up to 10 seconds each (Deepgram) | 20 | 200 | 1,500 |
 
-At list prices that is about COST_DAY a day at the very most, and COST_EVER in total. There is also a limit per network
+At list prices that is $3 a day at the very most, and $14 in total. There is also a limit per network
 address, the voice only reads Bixel's own lessons, and each line is paid for once and then replayed from disk.
 Visitors can't reach the Sprite's own child, write to the parent's Box, or see each other. Tests: `tests/test_demo.py`.
 

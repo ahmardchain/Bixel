@@ -29,7 +29,7 @@ LIMITS = {
     "lesson": (6, 24, 60, 400),              # a lesson or review written by the model
     "note": (25, 80, 400, 3000),             # feedback on a wrong answer, the report's note
     "voice": (8000, 24000, 40000, 200000),   # characters read aloud
-    "listen": (20, 60, 200, 1500),           # spoken answers, 8 seconds each
+    "listen": (20, 60, 200, 1500),           # spoken answers, one for every 10 seconds of sound
     "search": (30, 90, 600, 5000),           # memory searches
     "pin": (None, 20, None, None),           # wrong PINs
 }
@@ -79,8 +79,9 @@ def _who() -> tuple[str | None, str]:
     return config.COPY.get(), addr
 
 
-def count(kind: str, n: int = 1) -> None:
-    """Add n to what has been used, or raise Over and add nothing."""
+def count(kind: str, n: int = 1, check: bool = True) -> None:
+    """Add n to what has been used, or raise Over and add nothing.
+    check=False is for a cost only known afterwards, which always counts."""
     mine, addr = _who()
     day = f"{datetime.now(timezone.utc):%Y-%m-%d}"
     per_copy, per_addr, per_day, ever = LIMITS[kind]
@@ -91,17 +92,17 @@ def count(kind: str, n: int = 1) -> None:
                 or (per_addr is not None and used("who=? AND day=?", f"addr:{addr}", day) + n > per_addr)
                 or (per_day is not None and used("who='all' AND day=?", day) + n > per_day)
                 or (ever is not None and used("who='all'") + n > ever))
-        if over:
+        if over and check:
             raise Over(kind)
         for who in filter(None, (mine and f"copy:{mine}", f"addr:{addr}", "all")):
             c.execute("INSERT INTO used VALUES (?,?,?,?) ON CONFLICT DO UPDATE SET n=n+excluded.n",
                       (day, who, kind, n))
 
 
-def spend(kind: str, n: int = 1) -> None:
+def spend(kind: str, n: int = 1, check: bool = True) -> None:
     """Called before every paid request. Only visitors' copies are limited."""
     if config.COPY.get():
-        count(kind, n)
+        count(kind, n, check)
 
 
 # ------------------------------------------------------------------- copies

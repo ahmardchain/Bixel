@@ -155,7 +155,7 @@ async def answer_voice(qid: int = Form(...), audio: UploadFile = File(...)):
     # It is never written to disk, so no child's voice is kept anywhere.
     blob = await audio.read()
     again = {"transcript": "", "correct": False, "retry": True}
-    if len(blob) > 600_000:
+    if len(blob) > 400_000:
         return {**again, "feedback": "That was a bit long. Try a shorter answer."}
     try:
         text = await run_in_threadpool(gateway.transcribe, blob, audio.content_type or "audio/webm")

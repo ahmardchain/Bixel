@@ -90,6 +90,26 @@ def test_limits():
         del os.environ["BIXEL_GEMINI_KEY"], os.environ["BIXEL_DEEPGRAM_KEY"]
 
 
+def test_long_recordings_count_for_their_length():
+    import httpx
+    c = visitor("7.7.7.7")
+    copy_id = c.post("/demo", follow_redirects=False).cookies[demo.COOKIE]
+    os.environ["BIXEL_DEEPGRAM_KEY"] = "x"
+    real = gateway.Service.request
+    gateway.Service.request = lambda self, *a, **k: httpx.Response(200, json={
+        "metadata": {"duration": 300}, "results": {"channels": [{"alternatives": [{"transcript": "42"}]}]}})
+    try:
+        with config.using(copy_id):
+            assert gateway.transcribe(b"x") == "42"      # five minutes uses the whole allowance
+            try:
+                gateway.transcribe(b"x"); assert False, "long audio got through"
+            except demo.Over:
+                pass
+    finally:
+        gateway.Service.request = real
+        del os.environ["BIXEL_DEEPGRAM_KEY"]
+
+
 def test_pin_guessing_stops_and_owner_still_gets_in():
     c = visitor("4.4.4.4")
     codes = [c.post("/parent/login", data={"pin": "0000"}, follow_redirects=False).status_code for _ in range(22)]
