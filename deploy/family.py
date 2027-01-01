@@ -91,6 +91,8 @@ def cmd_add(a) -> None:
     grade = shlex.quote(a.grade or "")
     sprite_exec(name, f"/home/sprite/bixel/deploy/run.sh init --name {shlex.quote(a.kid.title())}"
                       f" --age {a.age} --grade {grade} --likes {likes}")
+    # The fork came up before its settings were written, so it still has the default PIN.
+    sprite_exec(name, "sprite-env services restart web")
     fly("labels", "add", "bixel", name, check=False)
     run = "/home/sprite/bixel/deploy/run.sh"
     fly("automations", "create", name, "check-box", "--cron", "*/15 7-21 * * *", "--timezone", TZ,
@@ -118,7 +120,7 @@ def cmd_undo(a) -> None:
         lines = [l for l in out.splitlines() if "week-start" in l]
         if not lines:
             sys.exit("No week-start checkpoint found yet; pass --checkpoint <id> from the list above.")
-        ck = lines[-1].split()[0]
+        ck = lines[0].split()[0]  # newest first, so this is the latest week start
     fly("restore", "--yes", "-s", name, ck)
     print(f"{name} rewound to {ck}. This week's lessons and answers are gone; earlier weeks are kept.")
 
