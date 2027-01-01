@@ -19,6 +19,7 @@ import base64
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -175,6 +176,12 @@ def box_download(file_id: str) -> bytes:
     return BOX.request("GET", f"/2.0/files/{file_id}/content").content
 
 
+def _box_post(service: Service, path: str, folder_id: str, name: str, data: bytes) -> dict:
+    return service.request("POST", path,
+                           data={"attributes": json.dumps({"name": name, "parent": {"id": folder_id}})},
+                           files={"file": (name, data)}).json()
+
+
 def box_upload(folder_id: str, name: str, data: bytes) -> dict | None:
     """Upload a file. The Sprites Box connector takes uploads at /upload on the
     same connection; a direct key uses Box's separate upload host. A failure is
@@ -187,10 +194,14 @@ def box_upload(folder_id: str, name: str, data: bytes) -> dict | None:
         log.info("box upload skipped (Box not connected): %s", name)
         return None
     try:
-        r = service.request("POST", path,
-                            data={"attributes": json.dumps({"name": name, "parent": {"id": folder_id}})},
-                            files={"file": (name, data)})
-        return r.json()
+        try:
+            return _box_post(service, path, folder_id, name, data)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code != 409:
+                raise
+            # The name is taken: keep the old file and save this one beside it.
+            stem, dot, ext = name.rpartition(".")
+            return _box_post(service, path, folder_id, f"{stem}-{time.strftime('%H%M%S')}{dot}{ext}", data)
     except Exception as e:  # noqa: BLE001
         log.warning("box upload failed for %s: %s", name, e)
         return None

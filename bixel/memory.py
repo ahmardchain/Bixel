@@ -13,6 +13,8 @@ import logging
 import re
 import time
 
+import httpx
+
 from . import config, store
 from .gateway import PINECONE_INDEX
 
@@ -75,13 +77,23 @@ def recall(query: str, k: int = 5) -> list[dict]:
     return scored[:k]
 
 
-def forget_all() -> None:
+def forget_all() -> bool:
+    """Delete every memory of this child. False if Pinecone could not be cleared."""
     with store.db() as c:
         _local_init(c)
         c.execute("DELETE FROM memories")
-    if PINECONE_INDEX.mode != "mock":
-        try:
-            PINECONE_INDEX.request("DELETE", f"/namespaces/{namespace()}",
-                                   headers={"X-Pinecone-API-Version": API_VERSION})
-        except Exception as e:  # noqa: BLE001
-            log.warning("pinecone namespace delete failed: %s", e)
+    if PINECONE_INDEX.mode == "mock":
+        return True
+    try:
+        # The Sprites connector refuses DELETE /namespaces but allows this.
+        PINECONE_INDEX.request("POST", "/vectors/delete",
+                               json={"deleteAll": True, "namespace": namespace()},
+                               headers={"X-Pinecone-API-Version": API_VERSION})
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code != 404:  # 404: nothing was ever stored
+            log.warning("pinecone delete failed: %s", e)
+            return False
+    except Exception as e:  # noqa: BLE001
+        log.warning("pinecone delete failed: %s", e)
+        return False
+    return True

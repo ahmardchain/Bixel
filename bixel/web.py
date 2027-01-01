@@ -176,7 +176,10 @@ def parent_wipe(req: Request, confirm: str = Form("")):
     need_parent(req)
     if confirm.strip().upper() != "DELETE":
         return RedirectResponse("/parent?msg=Type+DELETE+to+confirm", status_code=303)
-    memory.forget_all()
+    cleared = memory.forget_all()
+    if not cleared:
+        return RedirectResponse("/parent?msg=Could+not+clear+Pinecone,+so+nothing+else+was+deleted.+Try+again.",
+                                status_code=303)
     store.wipe()
     store.log_event("wipe", "Parent deleted all learning data")
     return RedirectResponse("/parent?msg=Everything+deleted", status_code=303)
